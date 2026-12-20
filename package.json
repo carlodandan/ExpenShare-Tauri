@@ -10,7 +10,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "tauri": "tauri",
-    "lint": "eslint src/**/*.{js,jsx,ts,tsx}"
+    "lint": "eslint src/**/*.{js,jsx,ts,tsx}",
+    "pack:msix": "pnpm tauri build && copy /Y src-tauri\\target\\release\\expenshare.exe dist\\ >nul && winapp pack .\\dist --cert .\\devcert.pfx",
+    "pack:msix2": "copy /Y src-tauri\\target\\release\\expenshare.exe dist\\ >nul && winapp pack .\\dist --cert .\\devcert.pfx"
   },
   "author": {
     "name": "Carlo Dandan",
