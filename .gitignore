@@ -35,3 +35,9 @@ package-lock.json
 
 # src-tauri/icons
 src-tauri/icons
+
+# Development certificate
+devcert.pfx
+
+# Tauri Build Artifacts
+*.msix
