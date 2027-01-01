@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Target, X } from 'lucide-react';
 import { toMinorUnits, toMajorUnits } from '../utils/format.js';
 import { useAppContext } from '../contexts/AppContextCore.jsx';
@@ -11,6 +11,14 @@ export default function GoalFormModal({ mode = 'create', initial, onClose, onSub
   );
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    function onKeyDown(e) {
+      if (e.key === 'Escape' && !e.isComposing) onClose();
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -44,26 +52,29 @@ export default function GoalFormModal({ mode = 'create', initial, onClose, onSub
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4 backdrop-blur-xs">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 p-3 backdrop-blur-xs sm:p-4">
       <form
+        role="dialog"
+        aria-modal="true"
         onSubmit={handleSubmit}
-        className="w-full max-w-md rounded-xl border border-line bg-paper/80 p-5 shadow-xl"
+        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-xl border border-line bg-surface p-4 shadow-xl backdrop-blur-md sm:p-5"
       >
-        <div className="flex items-center justify-between border-b border-line pb-3.5">
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-moss-soft text-moss">
-              <Target size={18} strokeWidth={2} />
+        <div className="flex items-center justify-between border-b border-line pb-3">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-moss-soft text-moss">
+              <Target size={16} strokeWidth={2} aria-hidden="true" />
             </div>
-            <h2 className="text-base font-regular">
+            <h2 className="text-sm font-regular sm:text-base">
               {mode === 'edit' ? 'Edit Goal' : 'Create New Goal'}
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded p-1 text-ink-muted hover:bg-paper hover:text-ink"
+            aria-label="Close modal"
+            className="flex h-8 w-8 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-paper hover:text-ink"
           >
-            <X size={18} />
+            <X size={17} aria-hidden="true" />
           </button>
         </div>
 
@@ -80,7 +91,7 @@ export default function GoalFormModal({ mode = 'create', initial, onClose, onSub
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. House and Lot, Emergency Fund"
-              className="mt-1 w-full rounded-md border border-line bg-paper px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-moss"
+              className="mt-1 min-h-10 w-full rounded-md border border-line bg-paper px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-moss sm:min-h-9 sm:text-sm"
             />
           </div>
 
@@ -98,25 +109,25 @@ export default function GoalFormModal({ mode = 'create', initial, onClose, onSub
               value={targetAmount}
               onChange={(e) => setTargetAmount(e.target.value)}
               placeholder="0.00"
-              className="tabular mt-1 w-full rounded-md border border-line bg-paper px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-moss"
+              className="tabular mt-1 min-h-10 w-full rounded-md border border-line bg-paper px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-moss sm:min-h-9 sm:text-sm"
             />
           </div>
 
-          {error && <p className="text-xs text-rust font-medium">{error}</p>}
+          {error && <p className="text-xs font-medium text-rust">{error}</p>}
         </div>
 
-        <div className="mt-6 flex justify-end gap-2.5">
+        <div className="mt-5 flex justify-end gap-2.5">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md border border-line px-4 py-2 text-sm font-medium hover:bg-paper"
+            className="min-h-10 flex-1 rounded-md border border-line px-4 py-2 text-xs font-medium transition-colors hover:bg-paper sm:min-h-9 sm:flex-none sm:py-1.5 sm:text-sm"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={submitting}
-            className="rounded-md bg-moss px-4 py-2 text-sm font-medium text-white hover:opacity-90 active:opacity-75 disabled:opacity-50"
+            className="min-h-10 flex-1 rounded-md bg-moss px-4 py-2 text-xs font-medium text-white transition-opacity hover:opacity-90 active:opacity-75 disabled:opacity-50 sm:min-h-9 sm:flex-none sm:py-1.5 sm:text-sm"
           >
             {submitting ? 'Saving…' : mode === 'edit' ? 'Save Changes' : 'Create Goal'}
           </button>

@@ -2,7 +2,10 @@
  * integer minor units (centavos); we only ever format it here, never do
  * float arithmetic on it. */
 
-export function formatMoney(minor, symbol = '₱') {
+export function formatMoney(minor, symbol = '₱', masked = false) {
+  if (masked) {
+    return `${symbol}••••`;
+  }
   const value = (minor ?? 0) / 100;
   const sign = value < 0 ? '-' : '';
   const abs = Math.abs(value);

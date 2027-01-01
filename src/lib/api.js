@@ -18,6 +18,7 @@ export const tauriAPI = {
   dashboard: {
     getMonthly: (month) => invoke('dashboard_get_monthly', { month }),
     getTotal: () => invoke('dashboard_get_total'),
+    searchTransactions: (payload) => invoke('dashboard_search_transactions', { payload }),
   },
   extraBudget: {
     getHistory: () => invoke('extra_budget_get_history'),
@@ -45,10 +46,13 @@ export const tauriAPI = {
   },
   reports: {
     export: (month, format) => invoke('reports_export', { month, format }),
+    exportRange: (startMonth, endMonth, format) =>
+      invoke('reports_export_range', { startMonth, endMonth, format }),
   },
   backup: {
     export: () => invoke('backup_export'),
     restore: () => invoke('backup_restore'),
+    clearDatabase: () => invoke('backup_clear_database'),
   },
   appInfo: {
     getVersion: () => invoke('get_app_info'),

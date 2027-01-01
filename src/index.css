@@ -56,16 +56,16 @@ body,
   height: 100%;
   margin: 0;
   padding: 0;
-  letter-spacing: 1.1px;
+  letter-spacing: 0.025em;
 }
 
 html {
   font-size: 16px;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 640px) {
   html {
-    font-size: 17.5px;
+    font-size: 15px;
   }
 }
 
@@ -78,14 +78,26 @@ body {
   background-attachment: fixed;
   color: var(--color-ink);
   font-family: var(--font-sunflower);
+  line-height: 1.5;
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
 }
 
 .tabular {
   font-family: var(--font-sunflower);
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.15rem;
+  letter-spacing: 0.04em;
 }
 
 .ledger-rule {
@@ -149,5 +161,15 @@ body {
   * {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+.desktop-only-shortcuts {
+  display: none;
+}
+
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  .desktop-only-shortcuts {
+    display: block;
   }
 }
