@@ -51,6 +51,9 @@ function FixedRow({ category, onSetFixed }) {
     <div className="flex items-center justify-between gap-2 py-2.5">
       <label htmlFor={`fixed-${category.id}`} className="min-w-0 truncate text-xs sm:text-sm">
         {category.name}
+        {category.isActive === 0 && (
+          <span className="ml-1.5 text-[10px] uppercase tracking-wider text-ink-muted">(archived)</span>
+        )}
       </label>
       <div className="flex shrink-0 items-center gap-1.5">
         <span className="text-xs text-ink-muted sm:text-sm">{currencySymbol}</span>
@@ -89,17 +92,24 @@ function RepeatableRow({ category, onEdit, onDelete, onAdd }) {
           <span aria-hidden="true" className="shrink-0 text-[11px] text-ink-muted">
             {expanded ? '▾' : '▸'}
           </span>
-          <span className="truncate">{category.name}</span>
+          <span className="truncate">
+            {category.name}
+            {category.isActive === 0 && (
+              <span className="ml-1.5 text-[10px] uppercase tracking-wider text-ink-muted">(archived)</span>
+            )}
+          </span>
         </button>
         <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
           <span className="tabular text-xs sm:text-sm">{displayMoney(category.totalMinor)}</span>
-          <button
-            type="button"
-            onClick={onAdd}
-            className="min-h-8 px-1.5 text-xs font-medium text-moss hover:underline active:opacity-70"
-          >
-            + Add
-          </button>
+          {category.isActive !== 0 && (
+            <button
+              type="button"
+              onClick={onAdd}
+              className="min-h-8 px-1.5 text-xs font-medium text-moss hover:underline active:opacity-70"
+            >
+              + Add
+            </button>
+          )}
         </div>
       </div>
 
