@@ -32,8 +32,8 @@ export default function DonutChart({ data }) {
     });
 
   return (
-    <div className="flex flex-col items-center gap-5 sm:flex-row sm:gap-8">
-      <svg viewBox="0 0 160 160" className="h-36 w-36 shrink-0 sm:h-40 sm:w-40" role="img" aria-label="Expense breakdown by category">
+    <div className="flex flex-col items-center gap-4 sm:flex-row sm:gap-7">
+      <svg viewBox="0 0 160 160" className="h-32 w-32 shrink-0 sm:h-36 sm:w-36" role="img" aria-label="Expense breakdown by category">
         <g transform="translate(80,80) rotate(-90)">
           <circle r={radius} fill="none" stroke="var(--color-line)" strokeWidth={stroke} />
           {slices.map((s) => (
@@ -49,18 +49,18 @@ export default function DonutChart({ data }) {
           ))}
         </g>
       </svg>
-      <ul className="w-full flex-1 space-y-1.5 sm:w-auto">
+      <ul className="w-full min-w-0 flex-1 space-y-2 sm:w-auto">
         {slices.map((s) => (
-          <li key={s.name} className="flex items-center justify-between text-sm">
-            <span className="flex items-center gap-2">
+          <li key={s.name} className="flex items-center justify-between gap-3 text-xs sm:text-sm">
+            <span className="flex min-w-0 items-center gap-2">
               <span
-                className="h-2.5 w-2.5 rounded-full"
+                className="h-2.5 w-2.5 shrink-0 rounded-full"
                 style={{ backgroundColor: s.color }}
                 aria-hidden="true"
               />
-              {s.name}
+              <span className="truncate">{s.name}</span>
             </span>
-            <span className="tabular text-ink-muted">{s.pct.toFixed(0)}%</span>
+            <span className="tabular shrink-0 text-ink-muted">{s.pct.toFixed(0)}%</span>
           </li>
         ))}
       </ul>

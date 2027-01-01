@@ -62,10 +62,25 @@ fn month_label(month: &str) -> String {
 }
 
 fn csv_safe(value: &str) -> String {
-    if value.contains(',') || value.contains('"') {
-        format!("\"{}\"", value.replace('"', "\"\""))
+    let trimmed = value.trim_start();
+    let needs_formula_guard = trimmed.starts_with('=')
+        || trimmed.starts_with('+')
+        || trimmed.starts_with('-')
+        || trimmed.starts_with('@');
+    let guarded = if needs_formula_guard {
+        format!("'{value}")
     } else {
         value.to_string()
+    };
+
+    if guarded.contains(',')
+        || guarded.contains('"')
+        || guarded.contains('\n')
+        || guarded.contains('\r')
+    {
+        format!("\"{}\"", guarded.replace('"', "\"\""))
+    } else {
+        guarded
     }
 }
 
@@ -441,4 +456,291 @@ pub async fn reports_export(
     let file_path = crate::file_utils::write_file_path(&app, &picked, &data_bytes)?;
 
     Ok(json!({ "canceled": false, "filePath": file_path }))
+}
+
+struct RangeReportSummary {
+    title: String,
+    months: Vec<dashboard::MonthlyPerformance>,
+    breakdown: Vec<(String, i64)>,
+    gross_minor: i64,
+    expenses_minor: i64,
+    net_minor: i64,
+}
+
+fn collect_range_summary(
+    conn: &Connection,
+    start_month: &str,
+    end_month: &str,
+) -> Result<RangeReportSummary, String> {
+    let (start_m, end_m) = if start_month <= end_month {
+        (start_month, end_month)
+    } else {
+        (end_month, start_month)
+    };
+
+    let total = dashboard::get_total_impl(conn)?;
+    let months: Vec<dashboard::MonthlyPerformance> = total
+        .monthly_performance
+        .into_iter()
+        .filter(|m| m.month.as_str() >= start_m && m.month.as_str() <= end_m)
+        .collect();
+
+    let gross_minor: i64 = months.iter().map(|m| m.gross_minor).sum();
+    let expenses_minor: i64 = months.iter().map(|m| m.expenses_minor).sum();
+    let net_minor = gross_minor - expenses_minor;
+
+    let mut stmt = conn
+        .prepare(
+            "SELECT c.name, COALESCE(SUM(e.amount_minor), 0) AS total
+             FROM expenses e
+             JOIN expense_categories c ON c.id = e.category_id
+             WHERE substr(e.date, 1, 7) >= ?1 AND substr(e.date, 1, 7) <= ?2
+             GROUP BY c.id, c.name
+             ORDER BY total DESC, c.sort_order ASC",
+        )
+        .map_err(|e| e.to_string())?;
+    let breakdown = stmt
+        .query_map(rusqlite::params![start_m, end_m], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?))
+        })
+        .map_err(|e| e.to_string())?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| e.to_string())?;
+
+    let title = if start_m.ends_with("-01")
+        && end_m.ends_with("-12")
+        && start_m.get(0..4) == end_m.get(0..4)
+    {
+        format!("Annual Report — {}", &start_m[..4])
+    } else if start_m == end_m {
+        format!("Summary Report — {}", month_label(start_m))
+    } else {
+        format!(
+            "Summary Report — {} to {}",
+            month_label(start_m),
+            month_label(end_m)
+        )
+    };
+
+    Ok(RangeReportSummary {
+        title,
+        months,
+        breakdown,
+        gross_minor,
+        expenses_minor,
+        net_minor,
+    })
+}
+
+pub fn build_range_csv(
+    conn: &Connection,
+    start_month: &str,
+    end_month: &str,
+    _symbol: &str,
+) -> Result<String, String> {
+    let summary = collect_range_summary(conn, start_month, end_month)?;
+    let mut lines: Vec<String> = Vec::new();
+
+    lines.push(format!("ExpenShare,{}", csv_safe(&summary.title)));
+    lines.push(String::new());
+    lines.push("SUMMARY".into());
+    lines.push(format!("Total Gross,{}", to_major_units(summary.gross_minor)));
+    lines.push(format!(
+        "Total Expenses,{}",
+        to_major_units(summary.expenses_minor)
+    ));
+    lines.push(format!("Total Net,{}", to_major_units(summary.net_minor)));
+    lines.push(String::new());
+
+    lines.push("EXPENSE BREAKDOWN".into());
+    lines.push("Category,Amount".into());
+    for (name, total) in &summary.breakdown {
+        lines.push(format!("{},{}", csv_safe(name), to_major_units(*total)));
+    }
+    lines.push(String::new());
+
+    lines.push("MONTHLY PERFORMANCE".into());
+    lines.push("Month,Gross,Expenses,Net".into());
+    for m in &summary.months {
+        lines.push(format!(
+            "{},{},{},{}",
+            csv_safe(&month_label(&m.month)),
+            to_major_units(m.gross_minor),
+            to_major_units(m.expenses_minor),
+            to_major_units(m.net_minor)
+        ));
+    }
+
+    Ok(lines.join("\n"))
+}
+
+pub fn build_range_pdf_bytes(
+    conn: &Connection,
+    start_month: &str,
+    end_month: &str,
+    symbol: &str,
+) -> Result<Vec<u8>, String> {
+    let summary = collect_range_summary(conn, start_month, end_month)?;
+
+    let (doc, page1, layer1) = PdfDocument::new(
+        &summary.title,
+        Mm(PAGE_W_MM as f32),
+        Mm(PAGE_H_MM as f32),
+        "Layer 1",
+    );
+    let font = doc
+        .add_builtin_font(BuiltinFont::Helvetica)
+        .map_err(|e| e.to_string())?;
+    let font_bold = doc
+        .add_builtin_font(BuiltinFont::HelveticaBold)
+        .map_err(|e| e.to_string())?;
+
+    let mut cur = PdfCursor {
+        doc: &doc,
+        layer: doc.get_page(page1).get_layer(layer1),
+        y: PAGE_H_MM - MARGIN_MM,
+        font: font.clone(),
+    };
+
+    cur.text("ExpenShare", 18.0, BLACK);
+    cur.text(&summary.title, 12.0, GRAY);
+    cur.move_down(12.0, 1.0);
+
+    // Summary
+    cur.font = font_bold.clone();
+    cur.text("Summary", 14.0, BLACK);
+    cur.font = font.clone();
+    cur.move_down(14.0, 0.3);
+    cur.text(
+        &format!("Total Gross: {}", money(summary.gross_minor, symbol)),
+        11.0,
+        BLACK,
+    );
+    cur.text(
+        &format!("Total Expenses: {}", money(summary.expenses_minor, symbol)),
+        11.0,
+        BLACK,
+    );
+    let net_line = format!("Total Net: {}", money(summary.net_minor, symbol));
+    cur.text(
+        &net_line,
+        12.0,
+        if summary.net_minor < 0 { RED } else { BLACK },
+    );
+    cur.underline_last(&net_line, 12.0);
+    cur.move_down(12.0, 1.0);
+
+    // Expense breakdown
+    cur.font = font_bold.clone();
+    cur.text("Expense Breakdown", 14.0, BLACK);
+    cur.font = font.clone();
+    cur.move_down(14.0, 0.3);
+    if summary.breakdown.is_empty() {
+        cur.text("No expenses recorded in this range.", 10.0, GRAY);
+    } else {
+        for (name, total) in &summary.breakdown {
+            cur.text(
+                &format!("  {}: {}", name, money(*total, symbol)),
+                10.5,
+                DARK_GRAY,
+            );
+        }
+    }
+    cur.move_down(11.0, 0.8);
+
+    // Monthly performance
+    cur.font = font_bold.clone();
+    cur.text("Monthly Performance", 14.0, BLACK);
+    cur.font = font.clone();
+    cur.move_down(14.0, 0.3);
+    if summary.months.is_empty() {
+        cur.text("No monthly activity recorded in this range.", 10.0, GRAY);
+    } else {
+        for m in &summary.months {
+            cur.text(
+                &format!(
+                    "  {}  |  Gross: {}  |  Expenses: {}  |  Net: {}",
+                    month_label(&m.month),
+                    money(m.gross_minor, symbol),
+                    money(m.expenses_minor, symbol),
+                    money(m.net_minor, symbol)
+                ),
+                10.0,
+                DARK_GRAY,
+            );
+        }
+    }
+
+    let mut buf = Vec::new();
+    doc.save(&mut BufWriter::new(&mut buf))
+        .map_err(|e| e.to_string())?;
+    Ok(buf)
+}
+
+#[tauri::command]
+pub async fn reports_export_range(
+    app: AppHandle,
+    state: State<'_, DbState>,
+    start_month: String,
+    end_month: String,
+    format: String,
+) -> Result<Value, String> {
+    let extension = if format == "pdf" { "pdf" } else { "csv" };
+    let slug = if start_month.ends_with("-01")
+        && end_month.ends_with("-12")
+        && start_month.get(0..4) == end_month.get(0..4)
+    {
+        format!("annual-{}", &start_month[..4])
+    } else {
+        format!("{start_month}-to-{end_month}")
+    };
+    let default_name = format!("budget-report-{slug}.{extension}");
+
+    let mut dialog = app
+        .dialog()
+        .file()
+        .set_title("Export Range Budget Report")
+        .set_file_name(&default_name);
+    dialog = if format == "pdf" {
+        dialog.add_filter("PDF", &["pdf"])
+    } else {
+        dialog.add_filter("CSV", &["csv"])
+    };
+
+    let picked = dialog.blocking_save_file();
+    let Some(picked) = picked else {
+        return Ok(json!({ "canceled": true }));
+    };
+
+    let conn = state.0.lock().map_err(|e| e.to_string())?;
+    let current_settings = settings::get_all_impl(&conn)?;
+    let symbol = current_settings
+        .get("currency_symbol")
+        .and_then(|v| v.as_str())
+        .unwrap_or("₱")
+        .to_string();
+
+    let data_bytes = if format == "pdf" {
+        build_range_pdf_bytes(&conn, &start_month, &end_month, &symbol)?
+    } else {
+        build_range_csv(&conn, &start_month, &end_month, &symbol)?.into_bytes()
+    };
+
+    let file_path = crate::file_utils::write_file_path(&app, &picked, &data_bytes)?;
+
+    Ok(json!({ "canceled": false, "filePath": file_path }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn csv_safe_escapes_quotes_newlines_and_formulas() {
+        assert_eq!(csv_safe("Groceries"), "Groceries");
+        assert_eq!(csv_safe("A, B"), "\"A, B\"");
+        assert_eq!(csv_safe("line1\nline2"), "\"line1\nline2\"");
+        assert_eq!(csv_safe("=SUM(A1:A2)"), "'=SUM(A1:A2)");
+        assert_eq!(csv_safe("+cmd,x"), "\"'+cmd,x\"");
+    }
 }

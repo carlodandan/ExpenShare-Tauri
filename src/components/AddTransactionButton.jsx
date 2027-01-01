@@ -43,7 +43,8 @@ export default function AddTransactionButton({ onAddIncome, onAddExpense }) {
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="flex h-11 w-11 items-center justify-center rounded-full bg-moss text-2xl leading-none text-white shadow-lg transition-transform active:scale-95 hover:opacity-90 sm:h-9 sm:w-9 sm:rounded-md sm:text-xl"
+        aria-label="Add transaction"
+        className="flex h-12 w-12 items-center justify-center rounded-full bg-moss text-2xl leading-none text-white shadow-lg transition-opacity active:opacity-80 hover:opacity-90 md:h-10 md:w-10 md:rounded-lg md:text-xl"
         title="Add transaction"
       >
         +
@@ -51,7 +52,7 @@ export default function AddTransactionButton({ onAddIncome, onAddExpense }) {
       {open && (
         <div
           role="menu"
-          className={`absolute right-0 z-50 w-44 overflow-hidden rounded-lg border border-line bg-paper/80 shadow-xl ${
+          className={`absolute right-0 z-50 w-44 overflow-hidden rounded-lg border border-line bg-surface shadow-xl backdrop-blur-md ${
             menuAbove ? 'bottom-full mb-2' : 'top-full mt-2'
           }`}
         >
@@ -62,7 +63,7 @@ export default function AddTransactionButton({ onAddIncome, onAddExpense }) {
               setOpen(false);
               onAddIncome();
             }}
-            className="block w-full px-4 py-3 text-left text-sm font-medium hover:bg-paper active:bg-moss-soft sm:py-2"
+            className="block w-full px-4 py-3 text-left text-xs font-medium transition-colors hover:bg-paper active:bg-moss-soft sm:py-2.5 sm:text-sm"
           >
             + Add Income
           </button>
@@ -73,7 +74,7 @@ export default function AddTransactionButton({ onAddIncome, onAddExpense }) {
               setOpen(false);
               onAddExpense();
             }}
-            className="block w-full border-t border-line px-4 py-3 text-left text-sm font-medium hover:bg-paper active:bg-moss-soft sm:py-2"
+            className="block w-full border-t border-line px-4 py-3 text-left text-xs font-medium transition-colors hover:bg-paper active:bg-moss-soft sm:py-2.5 sm:text-sm"
           >
             + Add Expense
           </button>

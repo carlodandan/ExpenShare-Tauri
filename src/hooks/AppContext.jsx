@@ -1,6 +1,7 @@
 import { createContext, useCallback, useEffect, useState } from 'react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { AppContext } from '../contexts/AppContextCore';
+import { formatMoney } from '../utils/format.js';
 
 export function AppProvider({ children }) {
   const [settings, setSettings] = useState(null);
@@ -13,6 +14,23 @@ export function AppProvider({ children }) {
   const [theme, setTheme] = useState(() => {
     return localStorage.getItem('expenshare-theme') || 'system';
   });
+
+  // ---- Privacy mask state ----
+  const [privacyMode, setPrivacyMode] = useState(() => {
+    return localStorage.getItem('expenshare-privacy') === 'true';
+  });
+
+  const togglePrivacyMode = useCallback(() => {
+    setPrivacyMode((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('expenshare-privacy', String(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
 
   const updateWindowTheme = useCallback(async (newTheme) => {
     try {
@@ -118,6 +136,10 @@ export function AppProvider({ children }) {
 
   const currencySymbol = settings?.currency_symbol || '₱';
   const people = settings?.people || [];
+  const displayMoney = useCallback(
+    (minor) => formatMoney(minor, currencySymbol, privacyMode),
+    [currencySymbol, privacyMode]
+  );
 
   return (
     <AppContext.Provider
@@ -134,6 +156,9 @@ export function AppProvider({ children }) {
         progress,
         theme,
         setTheme,
+        privacyMode,
+        togglePrivacyMode,
+        displayMoney,
       }}
     >
       {children}

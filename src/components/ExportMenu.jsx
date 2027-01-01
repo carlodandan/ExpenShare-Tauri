@@ -28,24 +28,31 @@ export default function ExportMenu({ month }) {
     <div className="relative" ref={ref}>
       <button
         type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="rounded-md border border-line px-3 py-1.5 text-sm hover:bg-paper/80 active:bg-paper"
+        className="flex h-9 items-center rounded-md border border-line bg-paper/70 px-3 text-xs font-medium text-ink transition-colors hover:bg-paper active:opacity-75 sm:h-8 sm:text-sm"
       >
         Export
       </button>
       {open && (
-        <div className="absolute right-0 z-20 mt-1 w-36 overflow-hidden rounded-md border border-line bg-paper/80 shadow-md">
+        <div
+          role="menu"
+          className="absolute right-0 z-20 mt-1.5 w-36 overflow-hidden rounded-md border border-line bg-surface shadow-md backdrop-blur-md"
+        >
           <button
             type="button"
+            role="menuitem"
             onClick={() => handleExport('pdf')}
-            className="block w-full px-4 py-2.5 text-left text-sm hover:bg-paper active:bg-moss-soft sm:py-2"
+            className="block w-full px-3.5 py-2.5 text-left text-xs transition-colors hover:bg-paper active:bg-moss-soft sm:py-2 sm:text-sm"
           >
             Export PDF
           </button>
           <button
             type="button"
+            role="menuitem"
             onClick={() => handleExport('csv')}
-            className="block w-full border-t border-line px-4 py-2.5 text-left text-sm hover:bg-paper active:bg-moss-soft sm:py-2"
+            className="block w-full border-t border-line px-3.5 py-2.5 text-left text-xs transition-colors hover:bg-paper active:bg-moss-soft sm:py-2 sm:text-sm"
           >
             Export CSV
           </button>

@@ -58,6 +58,7 @@ pub fn run() {
             commands::expenses::expenses_delete,
             commands::dashboard::dashboard_get_monthly,
             commands::dashboard::dashboard_get_total,
+            commands::dashboard::dashboard_search_transactions,
             commands::extra_budget::extra_budget_get_history,
             commands::extra_budget::extra_budget_list_withdrawals,
             commands::extra_budget::extra_budget_withdraw,
@@ -78,8 +79,10 @@ pub fn run() {
             commands::settings::settings_get_version,
             commands::settings::get_app_info,
             commands::reports::reports_export,
+            commands::reports::reports_export_range,
             commands::backup::backup_export,
             commands::backup::backup_restore,
+            commands::backup::backup_clear_database,
         ])
         .run(tauri::generate_context!())
         .expect("error while running ExpenShare");

@@ -2,10 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { useAppContext } from '../contexts/AppContextCore.jsx';
 import SummaryCard from '../components/SummaryCard.jsx';
 import DonutChart from '../components/DonutChart.jsx';
-import { formatMoney, monthLabel } from '../utils/format.js';
+import MonthlyTrendChart from '../components/MonthlyTrendChart.jsx';
+import TransactionSearch from '../components/TransactionSearch.jsx';
+import RangeExportMenu from '../components/RangeExportMenu.jsx';
+import { monthLabel } from '../utils/format.js';
 
 export default function TotalDashboard() {
-  const { currencySymbol, dataVersion } = useAppContext();
+  const { displayMoney, dataVersion } = useAppContext();
   const [data, setData] = useState(null);
   const [sortDesc, setSortDesc] = useState(true);
 
@@ -14,7 +17,7 @@ export default function TotalDashboard() {
   }, [dataVersion]);
 
   if (!data) {
-    return <div className="p-8 text-sm text-ink-muted">Loading…</div>;
+    return <div className="p-6 text-xs text-ink-muted sm:p-8 sm:text-sm">Loading…</div>;
   }
 
   const rows = [...data.monthlyPerformance].sort((a, b) =>
@@ -22,15 +25,22 @@ export default function TotalDashboard() {
   );
 
   // Calculate total savings from breakdown (Savings category)
-  const savingsCategory = data.breakdown?.find(b => b.name === 'Savings');
+  const savingsCategory = data.breakdown?.find((b) => b.name === 'Savings');
   const totalSavings = savingsCategory?.totalMinor || 0;
 
   return (
-    <div className="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-6">
-      <h1 className="text-lg font-regular">Total Dashboard</h1>
-      <p className="text-xs text-ink-muted mt-0.5">
-         Shows your accumulated budget and financial activity across all previous months, including the current month.
-      </p>
+    <div className="mx-auto max-w-6xl px-4 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-7">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-base font-regular sm:text-lg lg:text-xl">Total Dashboard</h1>
+          <p className="mt-1 max-w-2xl text-xs leading-relaxed text-ink-muted">
+            Shows your accumulated budget and financial activity across all previous months, including the current month.
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center justify-end">
+          <RangeExportMenu months={data.monthlyPerformance} />
+        </div>
+      </div>
 
       <div className="mt-4 grid grid-cols-2 gap-3 sm:mt-5 sm:gap-4 lg:grid-cols-4">
         <SummaryCard label="Total Gross" minor={data.grossMinor} tone="neutral" />
@@ -39,53 +49,97 @@ export default function TotalDashboard() {
         <SummaryCard label="Total Savings" minor={totalSavings} tone="positive" />
       </div>
 
-      <section className="mt-6 rounded-lg border border-line bg-paper/80 px-4 py-3.5 sm:mt-8 sm:px-5 sm:py-4">
-        <h2 className="mb-3 font-sunflower text-xs uppercase tracking-[0.12em] text-ink-muted">
-          Expense Breakdown
+      {/* Pure-SVG Monthly Income vs Expenses Trend */}
+      <section className="mt-4 rounded-lg border border-line bg-paper/80 p-4 sm:mt-5 sm:p-5">
+        <h2 className="mb-3 font-sunflower text-[11px] uppercase tracking-[0.12em] text-ink-muted sm:text-xs">
+          Monthly Trend
         </h2>
-        <DonutChart data={data.breakdown} />
+        <MonthlyTrendChart months={data.monthlyPerformance} />
       </section>
 
-      <section className="mt-6 rounded-lg border border-line bg-paper/80 px-4 py-3.5 sm:px-5 sm:py-4">
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="font-sunflower text-xs uppercase tracking-[0.12em] text-ink-muted">
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:mt-5 lg:grid-cols-5 lg:gap-5">
+        <section className="min-w-0 rounded-lg border border-line bg-paper/80 p-4 sm:p-5 lg:col-span-3">
+          <h2 className="mb-3 font-sunflower text-[11px] uppercase tracking-[0.12em] text-ink-muted sm:text-xs">
+            Expense Breakdown
+          </h2>
+          <DonutChart data={data.breakdown} />
+        </section>
+
+        <section className="min-w-0 rounded-lg border border-line bg-paper/80 p-4 sm:p-5 lg:col-span-2">
+          <h2 className="mb-3 font-sunflower text-[11px] uppercase tracking-[0.12em] text-ink-muted sm:text-xs">
+            Simple Analysis
+          </h2>
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-xs sm:text-sm lg:grid-cols-1 xl:grid-cols-2">
+            <AnalysisRow label="Average Monthly Income" value={displayMoney(data.analysis.avgGrossMinor)} />
+            <AnalysisRow
+              label="Average Monthly Expenses"
+              value={displayMoney(data.analysis.avgExpensesMinor)}
+            />
+            <AnalysisRow label="Average Monthly Net" value={displayMoney(data.analysis.avgNetMinor)} />
+            <AnalysisRow
+              label="Highest Income Month"
+              value={data.analysis.highestIncomeMonth ? monthLabel(data.analysis.highestIncomeMonth) : '—'}
+            />
+            <AnalysisRow
+              label="Highest Expense Month"
+              value={data.analysis.highestExpenseMonth ? monthLabel(data.analysis.highestExpenseMonth) : '—'}
+            />
+            <AnalysisRow
+              label="Largest Expense Category"
+              value={data.analysis.largestExpenseCategory || '—'}
+            />
+          </dl>
+        </section>
+      </div>
+
+      {/* Search & Filter Transactions */}
+      <TransactionSearch />
+
+      <section className="mt-4 rounded-lg border border-line bg-paper/80 p-4 sm:mt-5 sm:p-5">
+        <div className="mb-2.5 flex items-center justify-between gap-2">
+          <h2 className="font-sunflower text-[11px] uppercase tracking-[0.12em] text-ink-muted sm:text-xs">
             Monthly Performance
           </h2>
           <button
             type="button"
             onClick={() => setSortDesc((s) => !s)}
-            className="text-xs text-denim hover:underline active:opacity-70"
+            className="min-h-8 px-1.5 text-xs text-denim hover:underline active:opacity-70"
           >
             {sortDesc ? 'Oldest first' : 'Newest first'}
           </button>
         </div>
         {rows.length === 0 ? (
-          <p className="py-4 text-sm text-ink-muted">No monthly history yet.</p>
+          <p className="py-4 text-xs text-ink-muted sm:text-sm">No monthly history yet.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[320px] text-sm">
+          <div
+            role="region"
+            aria-label="Monthly performance table"
+            tabIndex={0}
+            className="overflow-x-auto"
+          >
+            <table className="w-full min-w-[340px] text-xs sm:text-sm">
               <thead>
-                <tr className="ledger-rule text-left text-xs uppercase tracking-wide text-ink-muted">
-                  <th className="py-2 font-medium">Month</th>
-                  <th className="py-2 text-right font-medium">Gross</th>
-                  <th className="py-2 text-right font-medium">Expenses</th>
-                  <th className="py-2 text-right font-medium">Net</th>
+                <tr className="ledger-rule text-left text-[11px] uppercase tracking-wide text-ink-muted sm:text-xs">
+                  <th className="py-2 pr-2 font-medium">Month</th>
+                  <th className="px-2 py-2 text-right font-medium">Gross</th>
+                  <th className="px-2 py-2 text-right font-medium">Expenses</th>
+                  <th className="py-2 pl-2 text-right font-medium">Net</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
                 {rows.map((row) => (
                   <tr key={row.month}>
-                    <td className="py-2 whitespace-nowrap">{monthLabel(row.month)}</td>
-                    <td className="tabular py-2 text-right whitespace-nowrap">{formatMoney(row.grossMinor, currencySymbol)}</td>
-                    <td className="tabular py-2 text-right text-rust whitespace-nowrap">
-                      {formatMoney(row.expensesMinor, currencySymbol)}
+                    <td className="whitespace-nowrap py-2.5 pr-2">{monthLabel(row.month)}</td>
+                    <td className="tabular whitespace-nowrap px-2 py-2.5 text-right">{displayMoney(row.grossMinor)}</td>
+                    <td className="tabular whitespace-nowrap px-2 py-2.5 text-right text-rust">
+                      {displayMoney(row.expensesMinor)}
                     </td>
                     <td
-                      className={`tabular py-2 text-right font-medium whitespace-nowrap ${
+                      className={`tabular whitespace-nowrap py-2.5 pl-2 text-right font-medium ${
                         row.netMinor < 0 ? 'text-rust' : 'text-moss'
                       }`}
                     >
-                      {formatMoney(row.netMinor, currencySymbol)}
+                      {displayMoney(row.netMinor)}
                     </td>
                   </tr>
                 ))}
@@ -94,41 +148,15 @@ export default function TotalDashboard() {
           </div>
         )}
       </section>
-
-      <section className="mt-6 rounded-lg border border-line bg-paper/80 px-4 py-3.5 sm:px-5 sm:py-4">
-        <h2 className="mb-3 font-sunflower text-xs uppercase tracking-[0.12em] text-ink-muted">
-          Simple Analysis
-        </h2>
-        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-x-6 sm:gap-y-3 text-sm">
-          <AnalysisRow label="Average Monthly Income" value={formatMoney(data.analysis.avgGrossMinor, currencySymbol)} />
-          <AnalysisRow
-            label="Average Monthly Expenses"
-            value={formatMoney(data.analysis.avgExpensesMinor, currencySymbol)}
-          />
-          <AnalysisRow label="Average Monthly Net" value={formatMoney(data.analysis.avgNetMinor, currencySymbol)} />
-          <AnalysisRow
-            label="Highest Income Month"
-            value={data.analysis.highestIncomeMonth ? monthLabel(data.analysis.highestIncomeMonth) : '—'}
-          />
-          <AnalysisRow
-            label="Highest Expense Month"
-            value={data.analysis.highestExpenseMonth ? monthLabel(data.analysis.highestExpenseMonth) : '—'}
-          />
-          <AnalysisRow
-            label="Largest Expense Category"
-            value={data.analysis.largestExpenseCategory || '—'}
-          />
-        </dl>
-      </section>
     </div>
   );
 }
 
 function AnalysisRow({ label, value }) {
   return (
-    <div>
-      <dt className="text-xs text-ink-muted">{label}</dt>
-      <dd className="tabular mt-0.5 font-medium">{value}</dd>
+    <div className="min-w-0">
+      <dt className="text-[11px] text-ink-muted sm:text-xs">{label}</dt>
+      <dd className="tabular mt-0.5 truncate font-medium">{value}</dd>
     </div>
   );
 }

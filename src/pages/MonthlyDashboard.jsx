@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { currentMonthKey } from '../utils/format.js';
+import { currentMonthKey, shiftMonth } from '../utils/format.js';
+import { shouldIgnoreShortcut } from '../utils/shortcuts.js';
 import { useAppContext } from '../contexts/AppContextCore.jsx';
 import MonthSelector from '../components/MonthSelector.jsx';
 import SummaryCard from '../components/SummaryCard.jsx';
@@ -9,11 +10,10 @@ import AddTransactionButton from '../components/AddTransactionButton.jsx';
 import TransactionModal from '../components/TransactionModal.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import ExportMenu from '../components/ExportMenu.jsx';
-import { formatMoney } from '../utils/format.js';
 
 export default function MonthlyDashboard() {
-  const { people, currencySymbol, dataVersion, notifyDataChanged, showToast } = useAppContext();
-  const [month, setMonth] = useState(currentMonthKey());
+  const { people, currencySymbol, displayMoney, dataVersion, notifyDataChanged, showToast } = useAppContext();
+  const [month, setMonth] = useState(() => currentMonthKey());
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [modal, setModal] = useState(null);
@@ -32,6 +32,26 @@ export default function MonthlyDashboard() {
   useEffect(() => {
     load();
   }, [load, dataVersion]);
+
+  useEffect(() => {
+    function onKeyDown(e) {
+      if (modal || confirmTarget) return;
+      if (shouldIgnoreShortcut(e)) return;
+
+      if (e.key === '[') {
+        setMonth((m) => shiftMonth(m, -1));
+      } else if (e.key === ']') {
+        setMonth((m) => shiftMonth(m, 1));
+      } else if ((e.key === 'n' || e.key === 'N') && data?.expenseCategories) {
+        const repeatableCategories = data.expenseCategories.filter((c) => c.type === 'repeatable');
+        setModal({ kind: 'expense', mode: 'create', options: repeatableCategories });
+      } else if ((e.key === 'i' || e.key === 'I') && people?.length) {
+        setModal({ kind: 'income', mode: 'create', options: people });
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [modal, confirmTarget, data, people]);
 
   function openAddIncome() {
     setModal({ kind: 'income', mode: 'create', options: people });
@@ -115,25 +135,26 @@ export default function MonthlyDashboard() {
   }
 
   if (loading || !data) {
-    return <div className="p-8 text-sm text-ink-muted">Loading…</div>;
+    return <div className="p-6 text-xs text-ink-muted sm:p-8 sm:text-sm">Loading…</div>;
   }
 
   const netTone = data.netMinor < 0 ? 'negative' : 'positive';
 
   return (
-    <div className="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-6">
+    <div className="mx-auto max-w-6xl px-4 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-7">
       {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-lg font-regular">Monthly Dashboard</h1>
-        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-base font-regular sm:text-lg lg:text-xl">Monthly Dashboard</h1>
+          <p className="mt-1 max-w-2xl text-xs leading-relaxed text-ink-muted">
+            Shows your budget and financial activity for the current month, including income, expenses, savings, and remaining budget.
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center justify-between gap-2.5 sm:justify-end sm:gap-3">
           <MonthSelector month={month} onChange={setMonth} />
           <ExportMenu month={month} />
         </div>
       </div>
-
-     <p className="text-xs text-ink-muted mt-0.5">
-         Shows your budget and financial activity for the current month, including income, expenses, savings, and remaining budget.
-      </p>
 
       {/* Summary cards */}
       <div className="mt-4 grid grid-cols-2 gap-3 sm:mt-5 sm:gap-4">
@@ -143,27 +164,27 @@ export default function MonthlyDashboard() {
 
       {/* Extra Budget alerts */}
       {data.extraBudget.shortfallMinor > 0 && (
-        <div className="mt-4 rounded-md border border-rust bg-rust-soft px-4 py-3 text-sm text-rust">
+        <div className="mt-4 rounded-lg border border-rust bg-rust-soft px-3.5 py-2.5 text-xs leading-relaxed text-rust sm:px-4 sm:py-3 sm:text-sm">
           Extra Budget could not cover this month's shortfall of{' '}
           <span className="tabular font-regular">
-            {formatMoney(data.extraBudget.shortfallMinor, currencySymbol)}
+            {displayMoney(data.extraBudget.shortfallMinor)}
           </span>
-          . Extra Budget is at ₱0.
+          . Extra Budget is at {currencySymbol}0.
         </div>
       )}
       {data.extraBudget.usedMinor > 0 && (
-        <div className="mt-4 rounded-md border border-denim bg-denim-soft px-4 py-3 text-sm text-denim">
+        <div className="mt-4 rounded-lg border border-denim bg-denim-soft px-3.5 py-2.5 text-xs leading-relaxed text-denim sm:px-4 sm:py-3 sm:text-sm">
           Extra Budget used this month:{' '}
           <span className="tabular font-regular">
-            {formatMoney(data.extraBudget.usedMinor, currencySymbol)}
+            {displayMoney(data.extraBudget.usedMinor)}
           </span>
         </div>
       )}
 
       {/* Expenses and Income grid */}
-      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-5 lg:gap-6">
-        <section className="col-span-1 rounded-lg border border-line bg-paper/80 px-4 py-3.5 sm:px-5 sm:py-4 lg:col-span-2">
-          <h2 className="mb-2 font-sunflower text-xs uppercase tracking-[0.12em] text-ink-muted">
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:mt-5 lg:grid-cols-5 lg:gap-5">
+        <section className="col-span-1 min-w-0 rounded-lg border border-line bg-paper/80 p-4 sm:p-5 lg:col-span-2">
+          <h2 className="mb-2.5 font-sunflower text-[11px] uppercase tracking-[0.12em] text-ink-muted sm:text-xs">
             Expenses
           </h2>
           <ExpenseSection
@@ -175,8 +196,8 @@ export default function MonthlyDashboard() {
           />
         </section>
 
-        <section className="col-span-1 rounded-lg border border-line bg-paper/80 px-4 py-3.5 sm:px-5 sm:py-4 lg:col-span-3">
-          <h2 className="mb-2 font-sunflower text-xs uppercase tracking-[0.12em] text-ink-muted">
+        <section className="col-span-1 min-w-0 rounded-lg border border-line bg-paper/80 p-4 sm:p-5 lg:col-span-3">
+          <h2 className="mb-2.5 font-sunflower text-[11px] uppercase tracking-[0.12em] text-ink-muted sm:text-xs">
             Income
           </h2>
           <IncomeSection
@@ -189,7 +210,7 @@ export default function MonthlyDashboard() {
       </div>
 
       {/* Floating Add Button */}
-      <div className="fixed bottom-20 right-4 z-30 md:bottom-6 md:right-6">
+      <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] right-4 z-30 md:bottom-6 md:right-6">
         <AddTransactionButton onAddIncome={openAddIncome} onAddExpense={() => openAddExpense()} />
       </div>
 
@@ -208,9 +229,8 @@ export default function MonthlyDashboard() {
       {confirmTarget && (
         <ConfirmDialog
           title="Delete this transaction?"
-          description={`${confirmTarget.tx.description || 'This entry'} — ${formatMoney(
-            confirmTarget.tx.amountMinor,
-            currencySymbol
+          description={`${confirmTarget.tx.description || 'This entry'} — ${displayMoney(
+            confirmTarget.tx.amountMinor
           )}`}
           onCancel={() => setConfirmTarget(null)}
           onConfirm={handleConfirmDelete}
