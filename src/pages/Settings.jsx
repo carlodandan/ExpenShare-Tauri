@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAppContext } from '../contexts/AppContextCore.jsx';
 import { UpdateCheck } from '../components/UpdateCheck.jsx';
 import ClearDatabaseModal from '../components/ClearDatabaseModal.jsx';
+import CategoryManager from '../components/CategoryManager.jsx';
 
 const CURRENCIES = [
   { code: 'PHP', symbol: '₱' },
@@ -226,6 +227,9 @@ export default function Settings() {
           )}
         </div>
       </section>
+
+      {/* Expense Categories section */}
+      <CategoryManager />
 
       {/* Currency & Theme side-by-side on desktop */}
       <div className="mt-4 grid grid-cols-1 gap-4 sm:mt-5 sm:grid-cols-2 sm:gap-5">

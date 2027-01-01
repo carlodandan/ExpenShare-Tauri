@@ -9,6 +9,10 @@ export const tauriAPI = {
   },
   expenses: {
     listCategories: () => invoke('expenses_list_categories'),
+    listAllCategories: () => invoke('expenses_list_all_categories'),
+    createCategory: (payload) => invoke('expenses_create_category', { payload }),
+    updateCategory: (id, payload) => invoke('expenses_update_category', { id, payload }),
+    reorderCategories: (orderedIds) => invoke('expenses_reorder_categories', { orderedIds }),
     listForMonth: (month) => invoke('expenses_list_for_month', { month }),
     create: (payload) => invoke('expenses_create', { payload }),
     setFixedForMonth: (payload) => invoke('expenses_set_fixed_for_month', { payload }),

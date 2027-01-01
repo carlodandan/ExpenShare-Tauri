@@ -43,7 +43,9 @@ export default function MonthlyDashboard() {
       } else if (e.key === ']') {
         setMonth((m) => shiftMonth(m, 1));
       } else if ((e.key === 'n' || e.key === 'N') && data?.expenseCategories) {
-        const repeatableCategories = data.expenseCategories.filter((c) => c.type === 'repeatable');
+        const repeatableCategories = data.expenseCategories.filter(
+          (c) => c.type === 'repeatable' && c.isActive !== 0
+        );
         setModal({ kind: 'expense', mode: 'create', options: repeatableCategories });
       } else if ((e.key === 'i' || e.key === 'I') && people?.length) {
         setModal({ kind: 'income', mode: 'create', options: people });
@@ -58,12 +60,14 @@ export default function MonthlyDashboard() {
   }
 
   function openAddExpense(category) {
-    const repeatableCategories = data.expenseCategories.filter((c) => c.type === 'repeatable');
+    const repeatableCategories = data.expenseCategories.filter(
+      (c) => c.type === 'repeatable' && c.isActive !== 0
+    );
     setModal({
       kind: 'expense',
       mode: 'create',
       options: repeatableCategories,
-      initial: category ? { optionId: category.id } : undefined,
+      initial: category && category.isActive !== 0 ? { optionId: category.id } : undefined,
     });
   }
 
